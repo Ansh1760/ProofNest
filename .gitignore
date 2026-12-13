@@ -31,3 +31,6 @@ Thumbs.db
 coverage/
 playwright-report/
 test-results/
+
+# Local interview & study documentation
+docs/
