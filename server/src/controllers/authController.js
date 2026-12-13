@@ -59,8 +59,14 @@ async function issueAuthSession({ user, res, req, familyId = null }) {
 }
 
 function clearAuthCookies(res) {
-  res.clearCookie('pn_access', { path: '/' });
-  res.clearCookie('pn_refresh', { path: '/' });
+  const opts = {
+    httpOnly: true,
+    secure: env.isProd,
+    sameSite: env.isProd ? 'none' : 'lax',
+    path: '/',
+  };
+  res.clearCookie('pn_access', opts);
+  res.clearCookie('pn_refresh', opts);
 }
 
 export const register = asyncHandler(async (req, res) => {
@@ -83,13 +89,17 @@ export const register = asyncHandler(async (req, res) => {
     emailVerificationExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
   });
 
-  const verifyUrl = `${env.clientUrl}/verify-email?token=${rawVerifyToken}`;
-  await sendEmail({
-    to: user.email,
-    subject: 'Verify your ProofNest email address',
-    text: `Welcome to ProofNest! Verify your email by visiting: ${verifyUrl}`,
-    html: `<p>Welcome to <strong>ProofNest</strong>!</p><p>Please verify your email address by clicking <a href="${verifyUrl}">Verify Email</a>.</p>`,
-  });
+  const verifyUrl = `${String(env.clientUrl || 'http://localhost:5173').replace(/\/+$/, '')}/verify-email?token=${rawVerifyToken}`;
+  try {
+    await sendEmail({
+      to: user.email,
+      subject: 'Verify your ProofNest email address',
+      text: `Welcome to ProofNest! Verify your email by visiting: ${verifyUrl}`,
+      html: `<p>Welcome to <strong>ProofNest</strong>!</p><p>Please verify your email address by clicking <a href="${verifyUrl}">Verify Email</a>.</p>`,
+    });
+  } catch {
+    // Account creation still succeeds; user can resend verification later if SMTP timed out
+  }
 
   await issueAuthSession({ user, res, req });
   await logAudit({ ownerId: user._id, action: 'AUTH_REGISTER', resourceType: 'user', resourceId: user._id, req });
@@ -295,11 +305,12 @@ export const forgotPassword = asyncHandler(async (req, res) => {
 
     const baseClientUrl = String(env.clientUrl || 'http://localhost:5173').replace(/\/+$/, '');
     const resetUrl = `${baseClientUrl}/reset-password?token=${rawResetToken}`;
-    await sendEmail({
-      to: user.email,
-      subject: 'Reset your ProofNest password',
-      text: `You requested a password reset for your ProofNest account.\n\nReset your password using this link (valid for 15 minutes):\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.`,
-      html: `
+    try {
+      await sendEmail({
+        to: user.email,
+        subject: 'Reset your ProofNest password',
+        text: `You requested a password reset for your ProofNest account.\n\nReset your password using this link (valid for 15 minutes):\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.`,
+        html: `
         <div style="font-family: Inter, Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #e4e4e7; border-radius: 12px; background: #ffffff;">
           <h2 style="margin: 0 0 12px; color: #18181b; font-size: 18px;">Reset your ProofNest password</h2>
           <p style="margin: 0 0 20px; color: #52525b; font-size: 14px; line-height: 1.5;">
@@ -321,7 +332,14 @@ export const forgotPassword = asyncHandler(async (req, res) => {
           </p>
         </div>
       `,
-    });
+      });
+    } catch {
+      throw new AppError(
+        'Unable to send password reset email right now. Please try again shortly.',
+        503,
+        'EMAIL_DELIVERY_FAILED'
+      );
+    }
 
     await logAudit({
       ownerId: user._id,

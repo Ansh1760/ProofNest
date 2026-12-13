@@ -36,9 +36,25 @@ export function createApp() {
     })
   );
 
+  const allowedOrigins = String(env.clientUrl || '')
+    .split(',')
+    .map((u) => {
+      try {
+        return new URL(u.trim()).origin;
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean);
+
   app.use(
     cors({
-      origin: env.clientUrl,
+      origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin)) {
+          return callback(null, true);
+        }
+        return callback(new Error('Not allowed by CORS'));
+      },
       credentials: true,
       methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     })

@@ -13,7 +13,7 @@ export async function connectDB() {
     return { connection: mongoose.connection, gridFSBucket };
   }
 
-  let uri = env.mongodbUri;
+  let uri = env.isTest ? '' : env.mongodbUri;
 
   if (!uri) {
     if (env.isProd) {

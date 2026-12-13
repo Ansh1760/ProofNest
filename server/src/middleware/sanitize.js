@@ -49,10 +49,19 @@ export function csrfOriginCheck(req, _res, next) {
 
   const origin = req.get('origin');
   const referer = req.get('referer');
-  const allowedOrigin = new URL(env.clientUrl).origin;
+  const allowedOrigins = String(env.clientUrl || '')
+    .split(',')
+    .map((u) => {
+      try {
+        return new URL(u.trim()).origin;
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean);
 
   if (origin) {
-    if (origin !== allowedOrigin) {
+    if (!allowedOrigins.includes(origin)) {
       return next(new AppError('Invalid request origin.', 403, 'CSRF_ORIGIN_MISMATCH'));
     }
     return next();
@@ -61,7 +70,7 @@ export function csrfOriginCheck(req, _res, next) {
   if (referer) {
     try {
       const refOrigin = new URL(referer).origin;
-      if (refOrigin !== allowedOrigin) {
+      if (!allowedOrigins.includes(refOrigin)) {
         return next(new AppError('Invalid request referer.', 403, 'CSRF_REFERER_MISMATCH'));
       }
       return next();

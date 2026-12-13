@@ -1,11 +1,13 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { api } from '../services/api';
+import { useQueryClient } from '@tanstack/react-query';
+import { api, resetAuthInterceptorState } from '../services/api';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
 
   const fetchMe = useCallback(async () => {
     try {
@@ -22,13 +24,24 @@ export function AuthProvider({ children }) {
     fetchMe();
   }, [fetchMe]);
 
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      setUser(null);
+      queryClient.clear();
+    };
+    window.addEventListener('pn:session-expired', handleSessionExpired);
+    return () => window.removeEventListener('pn:session-expired', handleSessionExpired);
+  }, [queryClient]);
+
   const login = async (email, password) => {
+    resetAuthInterceptorState();
     const { data } = await api.post('/auth/login', { email, password });
     setUser(data.user);
     return data;
   };
 
   const register = async (name, email, password) => {
+    resetAuthInterceptorState();
     const { data } = await api.post('/auth/register', { name, email, password });
     setUser(data.user);
     return data;
@@ -38,7 +51,9 @@ export function AuthProvider({ children }) {
     try {
       await api.post('/auth/logout');
     } finally {
+      resetAuthInterceptorState();
       setUser(null);
+      queryClient.clear();
     }
   };
 
@@ -46,7 +61,9 @@ export function AuthProvider({ children }) {
     try {
       await api.post('/auth/logout-all');
     } finally {
+      resetAuthInterceptorState();
       setUser(null);
+      queryClient.clear();
     }
   };
 

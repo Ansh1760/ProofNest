@@ -63,7 +63,7 @@ export async function generateComplaintDraft({
   userName,
   includePersonalDetails = false,
 }) {
-  if (!env.geminiApiKey) {
+  if (env.isTest || !env.geminiApiKey) {
     return buildTemplateFallback({ dispute, record, templateType, tone, userName });
   }
 
