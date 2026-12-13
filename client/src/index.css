@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    overflow-x: hidden;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    letter-spacing: -0.011em;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #5e6ad2;
+    outline-offset: 2px;
+  }
+}
+
+.pn-card {
+  @apply rounded-[12px] border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors duration-150 dark:border-zinc-800/90 dark:bg-[#111114] dark:shadow-none;
+}
+
+.pn-glass {
+  @apply backdrop-blur-md bg-white/80 border-zinc-200/80 dark:bg-[#09090B]/80 dark:border-zinc-800/80;
+}
+
+.pn-btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#5E6AD2] px-4 py-2 text-sm font-medium text-white shadow-[0_1px_2px_rgba(94,106,210,0.25)] transition-all duration-150 hover:bg-[#4F5BC4] active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed min-h-[38px];
+}
+
+.pn-btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 rounded-[10px] border border-zinc-200 bg-white px-3.5 py-2 text-sm font-medium text-zinc-700 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-150 hover:bg-zinc-50 hover:border-zinc-300 active:scale-[0.99] disabled:opacity-50 min-h-[38px] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800/80 dark:hover:border-zinc-700;
+}
+
+.pn-input {
+  @apply w-full rounded-[10px] border border-zinc-200 bg-white px-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 transition-colors focus:border-[#5E6AD2] focus:ring-2 focus:ring-[#5E6AD2]/15 focus:outline-none min-h-[40px] dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-[#6366F1];
+}
